@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>匯率換算工具</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0:#0f1218;
+    --bg-1:#181c25;
+    --panel:#1a1f28;
+    --panel-hover:#20262f;
+    --hairline:rgba(237,234,226,0.08);
+    --hairline-strong:rgba(237,234,226,0.16);
+    --brass:#c9a227;
+    --brass-bright:#e0bb45;
+    --brass-soft:rgba(201,162,39,0.13);
+    --amber:#ffcf6b;
+    --text-primary:#f0ede4;
+    --text-secondary:#9aa1b0;
+    --text-muted:#5f6675;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1100px 560px at 50% -8%, rgba(201,162,39,0.07), transparent 62%),
+      radial-gradient(900px 500px at 100% 100%, rgba(201,162,39,0.03), transparent 55%),
+      var(--bg-0);
+    color:var(--text-primary);
+    font-family:'Noto Sans TC','IBM Plex Mono',sans-serif;
+    min-height:100vh;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:0 20px 88px;
+  }
+  .topbar{
+    position:fixed;
+    top:0; left:0; right:0;
+    height:3px;
+    background:linear-gradient(90deg, transparent, var(--brass) 20%, var(--brass-bright) 50%, var(--brass) 80%, transparent);
+    opacity:0.85;
+  }
+  .wrap{width:100%;max-width:920px;padding-top:60px;}
+
+  .masthead{
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    border-bottom:1px solid var(--hairline-strong);
+    padding-bottom:20px;
+    margin-bottom:6px;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  .masthead .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--brass);
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    margin-bottom:8px;
+  }
+  .masthead .title{
+    font-size:26px;
+    font-weight:700;
+    letter-spacing:0.01em;
+  }
+  .masthead .title .accent{color:var(--brass);}
+  .masthead .clock{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:var(--text-muted);
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    padding-bottom:2px;
+  }
+
+  .ticker{
+    display:flex;
+    gap:0;
+    background:var(--bg-1);
+    border:1px solid var(--hairline);
+    border-radius:2px;
+    margin-bottom:44px;
+    overflow-x:auto;
+  }
+  .ticker-item{
+    flex:1 1 0;
+    min-width:210px;
+    padding:16px 18px;
+    border-right:1px solid var(--hairline);
+    font-family:'IBM Plex Mono',monospace;
+    position:relative;
+  }
+  .ticker-item:last-child{border-right:none;}
+  .ticker-item::before{
+    content:'';
+    position:absolute;
+    top:0; left:0;
+    width:22px; height:2px;
+    background:var(--brass);
+    opacity:0.7;
+  }
+  .ticker-label{
+    font-size:11px;
+    color:var(--text-muted);
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    margin-bottom:6px;
+  }
+  .ticker-value{
+    font-size:15px;
+    color:var(--amber);
+    font-weight:500;
+    letter-spacing:0.01em;
+  }
+
+  .board{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:14px;
+  }
+  @media (max-width:720px){
+    .board{grid-template-columns:1fr;}
+  }
+
+  .card{
+    background:var(--panel);
+    border:1px solid var(--hairline);
+    border-radius:3px;
+    padding:24px 22px 20px;
+    position:relative;
+    transition:border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+  }
+  .card::after{
+    content:'';
+    position:absolute;
+    top:0; left:0; right:0;
+    height:2px;
+    background:var(--brass);
+    opacity:0;
+    transition:opacity 0.18s ease;
+    border-radius:3px 3px 0 0;
+  }
+  .card:focus-within{
+    border-color:var(--brass);
+    background:var(--panel-hover);
+    transform:translateY(-1px);
+  }
+  .card:focus-within::after{opacity:1;}
+  .card-index{
+    position:absolute;
+    top:17px;
+    right:19px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--text-muted);
+    letter-spacing:0.05em;
+  }
+  .card-label{
+    font-size:16px;
+    font-weight:700;
+    margin-bottom:2px;
+    letter-spacing:0.01em;
+  }
+  .card-code{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--text-muted);
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    margin-bottom:20px;
+  }
+  .card-note{
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    margin-top:-14px;
+    margin-bottom:20px;
+    font-size:11px;
+    color:var(--brass-bright);
+    background:var(--brass-soft);
+    border:1px solid rgba(201,162,39,0.35);
+    padding:3px 9px 3px 7px;
+    border-radius:2px;
+    letter-spacing:0.02em;
+  }
+  .card-note::before{
+    content:'';
+    width:5px; height:5px;
+    border-radius:50%;
+    background:var(--brass-bright);
+    flex:none;
+  }
+
+  .input-row{
+    display:flex;
+    align-items:baseline;
+    border-bottom:1px solid var(--hairline-strong);
+    padding-bottom:12px;
+    transition:border-color 0.18s ease;
+  }
+  .card:focus-within .input-row{
+    border-color:var(--brass);
+  }
+  .input-row input{
+    flex:1;
+    min-width:0;
+    background:transparent;
+    border:none;
+    outline:none;
+    color:var(--text-primary);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:32px;
+    font-weight:500;
+    font-variant-numeric:tabular-nums;
+    letter-spacing:0.01em;
+  }
+  .input-row input::placeholder{color:var(--text-muted);}
+  .input-row input::-webkit-outer-spin-button,
+  .input-row input::-webkit-inner-spin-button{
+    -webkit-appearance:none;
+    margin:0;
+  }
+  .input-row input[type=number]{-moz-appearance:textfield;}
+
+  .card-foot{
+    display:flex;
+    justify-content:space-between;
+    margin-top:13px;
+    font-size:11px;
+    color:var(--text-muted);
+    font-family:'IBM Plex Mono',monospace;
+  }
+
+  .legend{
+    margin-top:36px;
+    display:flex;
+    gap:24px;
+    flex-wrap:wrap;
+    border-top:1px solid var(--hairline);
+    padding-top:18px;
+  }
+  .legend-item{
+    font-size:12px;
+    color:var(--text-secondary);
+    display:flex;
+    align-items:baseline;
+    gap:6px;
+  }
+  .legend-item .k{
+    font-family:'IBM Plex Mono',monospace;
+    color:var(--amber);
+  }
+
+  .reset-row{
+    margin-top:24px;
+    display:flex;
+    justify-content:flex-end;
+  }
+  .reset-btn{
+    background:transparent;
+    border:1px solid var(--hairline-strong);
+    color:var(--text-secondary);
+    font-family:'Noto Sans TC',sans-serif;
+    font-size:12px;
+    padding:7px 14px;
+    border-radius:2px;
+    cursor:pointer;
+    transition:border-color 0.15s ease, color 0.15s ease;
+  }
+  .reset-btn:hover{
+    border-color:var(--brass);
+    color:var(--brass);
+  }
+</style>
+</head>
+<body>
+<div class="topbar"></div>
+<div class="wrap">
+
+  <div class="masthead">
+    <div>
+      <div class="eyebrow">exchange desk</div>
+      <div class="title">匯率換算<span class="accent">工具</span></div>
+    </div>
+    <div class="clock" id="clock"></div>
+  </div>
+
+  <div class="ticker">
+    <div class="ticker-item">
+      <div class="ticker-label">台幣 → 世界幣</div>
+      <div class="ticker-value">1 TWD = 6.666666667 WC</div>
+    </div>
+    <div class="ticker-item">
+      <div class="ticker-label">世界幣 → 楓點</div>
+      <div class="ticker-value">1 WC = 7.5 MP</div>
+    </div>
+    <div class="ticker-item">
+      <div class="ticker-label">台幣 → 楓點（換算值）</div>
+      <div class="ticker-value">1 TWD = 50 MP</div>
+    </div>
+  </div>
+
+  <div class="board">
+
+    <div class="card">
+      <div class="card-index">01</div>
+      <div class="card-label">台幣</div>
+      <div class="card-code">TWD</div>
+      <div class="input-row">
+        <input type="number" id="twd" inputmode="decimal" placeholder="0" value="1">
+      </div>
+      <div class="card-foot">
+        <span>新台幣</span>
+        <span>基準貨幣</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-index">02</div>
+      <div class="card-label">世界幣</div>
+      <div class="card-code">WC</div>
+      <div class="card-note">最佳換匯成本</div>
+      <div class="input-row">
+        <input type="number" id="wc" inputmode="decimal" placeholder="0">
+      </div>
+      <div class="card-foot">
+        <span>World Coin</span>
+        <span>1 TWD ≈ 6.6667 WC</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-index">03</div>
+      <div class="card-label">楓點</div>
+      <div class="card-code">MP</div>
+      <div class="input-row">
+        <input type="number" id="mp" inputmode="decimal" placeholder="0">
+      </div>
+      <div class="card-foot">
+        <span>Maple Point</span>
+        <span>1 WC = 7.5 MP</span>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="reset-row">
+    <button class="reset-btn" id="resetBtn">清空重算</button>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><span class="k">01</span>輸入任一欄位，其餘欄位即時換算</div>
+    <div class="legend-item"><span class="k">02</span>世界幣已標記「以最便宜匯率計算」</div>
+    <div class="legend-item"><span class="k">03</span>數值四捨五入至小數點後兩位</div>
+  </div>
+
+</div>
+
+<script>
+  var TWD_TO_WC = 6.666666667;
+  var WC_TO_MP = 7.5;
+
+  var twdEl = document.getElementById('twd');
+  var wcEl = document.getElementById('wc');
+  var mpEl = document.getElementById('mp');
+  var resetBtn = document.getElementById('resetBtn');
+
+  function round2(n){
+    return Math.round((n + Number.EPSILON) * 100) / 100;
+  }
+
+  function setValue(el, value){
+    if(!isFinite(value)){
+      el.value = '';
+      return;
+    }
+    el.value = round2(value);
+  }
+
+  function calcFromTwd(){
+    var twd = parseFloat(twdEl.value);
+    if(isNaN(twd)){ wcEl.value=''; mpEl.value=''; return; }
+    var wc = twd * TWD_TO_WC;
+    var mp = wc * WC_TO_MP;
+    setValue(wcEl, wc);
+    setValue(mpEl, mp);
+  }
+
+  function calcFromWc(){
+    var wc = parseFloat(wcEl.value);
+    if(isNaN(wc)){ twdEl.value=''; mpEl.value=''; return; }
+    var twd = wc / TWD_TO_WC;
+    var mp = wc * WC_TO_MP;
+    setValue(twdEl, twd);
+    setValue(mpEl, mp);
+  }
+
+  function calcFromMp(){
+    var mp = parseFloat(mpEl.value);
+    if(isNaN(mp)){ twdEl.value=''; wcEl.value=''; return; }
+    var wc = mp / WC_TO_MP;
+    var twd = wc / TWD_TO_WC;
+    setValue(twdEl, twd);
+    setValue(wcEl, wc);
+  }
+
+  twdEl.addEventListener('input', calcFromTwd);
+  wcEl.addEventListener('input', calcFromWc);
+  mpEl.addEventListener('input', calcFromMp);
+
+  resetBtn.addEventListener('click', function(){
+    twdEl.value = '';
+    wcEl.value = '';
+    mpEl.value = '';
+    twdEl.focus();
+  });
+
+  calcFromTwd();
+
+  function tickClock(){
+    var now = new Date();
+    var pad = function(n){ return String(n).padStart(2,'0'); };
+    var str = now.getFullYear() + '.' + pad(now.getMonth()+1) + '.' + pad(now.getDate())
+      + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+    document.getElementById('clock').textContent = str;
+  }
+  tickClock();
+  setInterval(tickClock, 1000);
+</script>
+</body>
+</html>
